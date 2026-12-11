@@ -97,7 +97,7 @@ export default function Orders() {
                         {statusLabels[o.status]}
                       </span>
                     </td>
-                    <td>
+                    <td className={o.payment_status !== "paid" && o.payment_status !== "refunded" ? "danger-text" : undefined}>
                       {o.payment_status === "paid"
                         ? "รับชำระแล้ว"
                         : o.payment_status === "refunded"
