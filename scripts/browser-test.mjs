@@ -302,112 +302,26 @@ try {
     fullPage: true,
   });
   checks.push("Reports reflect the real paid order");
-  await go("/forecast");
-  await page.getByText("ชุดข้อมูลและคุณภาพประวัติ", { exact: true }).click();
-  await expect(
-    page.getByText("ความพร้อมของชุดข้อมูลที่เลือก", { exact: true }),
-  ).toBeVisible();
-  await page
-    .getByLabel("ข้อมูลที่ใช้สร้าง", { exact: true })
-    .selectOption("mixed");
-  await page.getByRole("button", { name: "แสดงผล", exact: true }).click();
-  const initialForecastResponse=page.waitForResponse(r=>r.url().endsWith('/api/forecasts/generate')&&r.request().method()==='POST',{timeout:75000});
-  await page
-    .getByRole("button", { name: "สร้างพยากรณ์ใหม่", exact: true })
-    .click();
-  const generated=await initialForecastResponse;
-  assert.equal(generated.status(),200,'Forecast API failed: '+JSON.stringify((await generated.json()).error??generated.status()));
-  await expect(
-    page.getByRole("status").filter({ hasText: "สร้างผลพยากรณ์แล้ว" }),
-  ).toBeVisible({ timeout: 75000 });
-  await expect(
-    page
-      .getByText(
-        /^(weekly-naive-v1|coffee-direct-v5-|ses-v1|mean-|weekday-mean-)/,
-      )
-      .first(),
-  ).toBeAttached();
-  await expect(
-    page.getByText(/แถบช่วงค่ามาจากความคลาดเคลื่อนย้อนหลัง/).first(),
-  ).toBeAttached();
-  await expect(page.getByText("mock-weekday-v1", { exact: true })).toHaveCount(
-    0,
-  );
-  checks.push("Live FastAPI forecast and replenishment UI");
-  const availableRuns = page
-    .getByLabel("รอบพยากรณ์ที่แสดง", { exact: true })
-    .locator('option[value]:not([value=""])');
-  await expect(availableRuns).toHaveCount(1);
-  const savedRun = await availableRuns.first().getAttribute("value");
-  assert(savedRun);
-  await page
-    .getByLabel("รอบพยากรณ์ที่แสดง", { exact: true })
-    .selectOption(savedRun);
-  await page.getByRole("button", { name: "แสดงผล", exact: true }).click();
-  const downloadEvent = page.waitForEvent("download");
-  await page
-    .getByRole("button", { name: "ดาวน์โหลดรอบนี้ (JSON)", exact: true })
-    .click();
-  const downloaded = await downloadEvent;
-  const roundFile = join(output, "forecast-round.json");
-  await downloaded.saveAs(roundFile);
-  const archivedRound = JSON.parse(await readFile(roundFile, "utf8"));
-  assert.equal(archivedRound.run.id, savedRun);
-  assert.equal(archivedRound.run.target_basis, "fulfilled_v1");
-  assert.equal(archivedRound.run.data_mode, "mixed");
-  assert.equal(archivedRound.points.length, 56);
-  assert(archivedRound.run.input_history.length > 0);
-  assert.match(archivedRound.run.history_sha256, /^[a-f0-9]{64}$/);
-  await page
-    .getByRole("button", { name: "สร้างพยากรณ์ใหม่", exact: true })
-    .click();
-  await expect(
-    page
-      .getByLabel("รอบพยากรณ์ที่แสดง", { exact: true })
-      .locator('option[value]:not([value=""])'),
-  ).toHaveCount(2);
-  await expect(
-    page.getByLabel("รอบพยากรณ์ที่แสดง", { exact: true }),
-  ).toHaveValue(savedRun);
-  checks.push(
-    "Immutable forecast rounds, explicit demo mode, JSON snapshot export and preserved old selection",
-  );
-  await page
-    .getByText("จำนวนเตรียมรายเมนูและเวอร์ชันโมเดล", { exact: true })
-    .click();
-  await expect(
-    page.getByRole("columnheader", { name: "วิธีพยากรณ์", exact: true }),
-  ).toBeVisible();
-  await page.screenshot({
-    path: join(output, "forecast-desktop.png"),
-    fullPage: true,
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  assert(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-    "Forecast mobile page overflows",
-  );
-  const forecastAxe = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  assert.deepEqual(
-    forecastAxe.violations.map((v) => ({
-      id: v.id,
-      targets: v.nodes.map((n) => n.target),
-    })),
-    [],
-    "Forecast accessibility violations",
-  );
-  await page.screenshot({
-    path: join(output, "forecast-mobile.png"),
-    fullPage: true,
-  });
-  await page.setViewportSize({ width: 1536, height: 960 });
-  checks.push(
-    "Adaptive forecast method/source disclosure, absent confidence bounds, mobile layout and accessibility",
-  );
+  await go("/recommendations");
+  await expect(page.getByRole('heading',{name:'เมนูน่าสนใจ'})).toBeVisible();
+  await page.getByLabel('ข้อมูลสถิติ',{exact:true}).selectOption('demo');
+  await expect(page.getByText('บันทึกข้อมูลขายทดลอง',{exact:true})).toBeVisible();
+  await page.screenshot({path:join(output,'recommendations-desktop.png'),fullPage:true});
+  await page.getByText('บันทึกข้อมูลขายทดลอง',{exact:true}).click();
+  await page.getByLabel('เมนูทดลอง',{exact:true}).selectOption({label:'ลาเต้'});
+  await page.getByLabel('จำนวน (หน่วย)',{exact:true}).fill('25');
+  await page.getByLabel('บันทึกการทดลอง',{exact:true}).fill('ข้อมูลทดลองสำหรับตรวจการจัดอันดับ');
+  await page.getByRole('button',{name:'บันทึกข้อมูลทดลอง',exact:true}).click();
+  await expect(page.getByRole('cell',{name:'25',exact:true}).first()).toBeVisible();
+  await page.screenshot({path:join(output,'recommendations-demo.png'),fullPage:true});
+  await page.getByLabel('ข้อมูลสถิติ',{exact:true}).selectOption('actual');
+  const latteRow=page.getByRole('row').filter({has:page.getByRole('rowheader',{name:'ลาเต้',exact:true})});
+  await latteRow.getByRole('button',{name:'เลือกเป็นเมนูแนะนำ',exact:true}).click();
+  await expect(latteRow.getByRole('button',{name:'นำออกจากเมนูแนะนำ',exact:true})).toBeVisible();
+  await page.screenshot({path:join(output,'recommendations-actual.png'),fullPage:true});
+  const recommendationsAxe = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze();
+  assert.deepEqual(recommendationsAxe.violations,[]);
+  checks.push('Recommendations statistics, separate demo mode and accessibility');
   await go("/menu?tab=categories");
   await page
     .getByRole("button", { name: "เพิ่มหมวดหมู่", exact: true })
@@ -487,50 +401,6 @@ try {
     "Local photo selection, mobile preview, safe upload and saved menu thumbnail",
   );
   checks.push("Category and product CRUD forms");
-  await go("/forecast?mode=mixed");
-  await page
-    .getByLabel("เมนู", { exact: true })
-    .selectOption({ label: "ลาเต้" });
-  await page.getByRole("button", { name: "แสดงผล", exact: true }).click();
-  await expect(
-    page.getByText("สร้างเฉพาะเมนูที่กรองอยู่", { exact: true }),
-  ).toBeVisible();
-  const selectedForecast = page.waitForResponse(
-    (r) =>
-      r.url().endsWith("/api/forecasts/generate") &&
-      r.request().method() === "POST",
-  );
-  await page
-    .getByRole("button", { name: "สร้างพยากรณ์ใหม่", exact: true })
-    .click();
-  const selectedResponse = await selectedForecast;
-  assert.equal(selectedResponse.status(), 200);
-  assert.equal((await selectedResponse.json()).count, 7);
-  assert(selectedResponse.request().postDataJSON().product_id);
-  checks.push(
-    "Selected-menu forecasting works while a new menu has no history",
-  );
-  await page.getByText("ชุดข้อมูลและคุณภาพประวัติ", { exact: true }).click();
-  await page
-    .getByText("บันทึกวันที่ร้านหยุด สินค้าหมด หรือข้อมูลไม่ครบ", {
-      exact: true,
-    })
-    .click();
-  await page
-    .getByLabel("เหตุผลหรือรายละเอียด", { exact: true })
-    .fill("QA stockout annotation in isolated schema");
-  await page
-    .getByRole("button", { name: "บันทึกคุณภาพข้อมูล", exact: true })
-    .click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "บันทึกคุณภาพข้อมูลแล้ว" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/QA stockout annotation in isolated schema/),
-  ).toBeVisible();
-  checks.push(
-    "Audited forecast-quality annotation through shared form in isolated schema",
-  );
   await go("/inventory?tab=recipes");
   await page
     .getByLabel("เลือกเมนูเพื่อจัดการสูตร", { exact: true })
@@ -583,34 +453,6 @@ try {
     await page.getByRole('button',{name:'รับล็อตเข้าสต็อก',exact:true}).click();
     await expect(page.getByRole('cell',{name:'QA-EXPIRED-LOT',exact:true})).toBeVisible();
     checks.push('Lot receipt and explicit expiry display in isolated schema');
-    await page.getByRole('button',{name:'แผนสั่งเพิ่ม',exact:true}).click();
-    await expect(page.getByText(/ยังไม่มีซัพพลายเออร์ที่เปิดใช้งาน/)).toBeVisible();
-    await page.getByRole('button',{name:'จัดซื้อ',exact:true}).click();
-    await page.getByText('ซัพพลายเออร์',{exact:true}).click();
-    await page.getByLabel('ชื่อซัพพลายเออร์ใหม่',{exact:true}).fill('QA supplier');
-    await page.getByLabel('เวลาส่งของ (วัน)',{exact:true}).fill('2');
-    await page.getByRole('button',{name:'เพิ่มซัพพลายเออร์',exact:true}).click();
-    await page.getByText('สร้างใบสั่งซื้อ',{exact:true}).click();
-    await page.getByLabel('ซัพพลายเออร์สำหรับใบสั่งซื้อ',{exact:true}).selectOption({label:'QA supplier · ส่ง 2 วัน'});
-    await page.getByLabel('จำนวนสั่ง · เมล็ดกาแฟ (g)',{exact:true}).fill('5');
-    await page.getByLabel('ราคาต่อ g (บาท) · เมล็ดกาแฟ',{exact:true}).fill('0.10');
-    await page.getByRole('button',{name:'บันทึกใบสั่งซื้อ',exact:true}).click();
-    await page.getByText('รับสินค้าทั้งหมดหรือบางส่วน',{exact:true}).click();
-    await page.getByLabel('รับครั้งนี้ · เมล็ดกาแฟ (g)',{exact:true}).fill('2');
-    await page.getByLabel('ล็อต · เมล็ดกาแฟ',{exact:true}).fill('QA-PURCHASE-LOT');
-    await page.getByLabel('หมดอายุ · เมล็ดกาแฟ',{exact:true}).fill('2099-01-01');
-    const purchaseReceived=page.waitForResponse(r=>r.url().includes('/purchase-orders/')&&r.url().endsWith('/receive'));
-    await page.getByRole('button',{name:'ยืนยันรับสินค้าเข้าสต็อก',exact:true}).click();
-    assert.equal((await purchaseReceived).status(),201);
-    await expect(page.getByText('รับสินค้าแล้ว 1 ครั้ง',{exact:false})).toBeVisible();
-    checks.push('Supplier setup, purchase order and partial receipt into a dated/costed lot');
-    await expect(page.getByRole('button',{name:'โอนสาขา',exact:true})).toHaveCount(0);
-    await page.getByRole('button',{name:'แผนสั่งเพิ่ม',exact:true}).click();
-    const planned=page.waitForResponse(r=>r.url().includes('/replenishment-plan?'));
-    await page.getByLabel('ซัพพลายเออร์สำหรับแผนสั่งเพิ่ม',{exact:true}).selectOption({label:'QA supplier · ส่ง 2 วัน'});
-    assert.equal((await planned).status(),200);
-    await expect(page.getByText(/ยังไม่มีพยากรณ์อนาคตจากข้อมูลร้านที่ไม่ติดป้ายจำลอง/)).toBeVisible();
-    checks.push('Supplier setup guidance and isolated forecasting requirements in replenishment');
     await page.getByRole('button',{name:'ต้นทุน / ค่าใช้จ่าย',exact:true}).click();
     await page.getByText('เพิ่มค่าใช้จ่าย',{exact:true}).click();
     await page.getByLabel('หมวดค่าใช้จ่าย',{exact:true}).fill('QA utility');
@@ -619,7 +461,7 @@ try {
     await page.getByRole('button',{name:'บันทึกค่าใช้จ่าย',exact:true}).click();
     await expect(page.getByRole('cell',{name:'Isolated expense fixture',exact:true})).toBeVisible();
     checks.push('Owner-only branch valuation and recorded operating expenses');
-    for(const tabName of ['ตรวจนับสต็อก','ล็อต / วันหมดอายุ','จัดซื้อ','แผนสั่งเพิ่ม','ต้นทุน / ค่าใช้จ่าย']){
+    for(const tabName of ['ตรวจนับสต็อก','ล็อต / วันหมดอายุ','จัดซื้อ','ต้นทุน / ค่าใช้จ่าย']){
       await page.getByRole('button',{name:tabName,exact:true}).click();
       await page.setViewportSize({width:390,height:844});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Inventory page overflow: '+tabName);

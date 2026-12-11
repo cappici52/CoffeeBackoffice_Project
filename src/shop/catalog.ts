@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Router, type RequestHandler } from "express";
 import { z } from "zod";
+import { recommendationLabels } from './recommendations.js';
 import type { Database, Sql } from "../db.js";
 import type { User } from "../security.js";
 import {
@@ -57,6 +58,7 @@ const productFields = z
   })
   .strict();
 export async function catalog(sql: Sql) {
+  const labels = await recommendationLabels(sql);
   const products = (
     await sql.query<{ id: string; name: string }>(
       "SELECT * FROM branch_catalog WHERE NOT is_archived ORDER BY name,id",
@@ -72,6 +74,7 @@ export async function catalog(sql: Sql) {
   ).rows;
   return products.map((p) => ({
     ...p,
+    ...labels[p.id],
     option_groups: groups
       .filter((g) => g.product_id === p.id)
       .map((g) => ({

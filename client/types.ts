@@ -54,6 +54,8 @@ export type MenuProduct = Pick<
   | "image_url"
   | "is_available"
 > & {
+  is_featured?: boolean;
+  is_bestseller?: boolean;
   option_groups: (Pick<
     OptionGroup,
     "id" | "name" | "is_required" | "multi_select"

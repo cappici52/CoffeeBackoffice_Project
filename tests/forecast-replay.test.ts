@@ -64,7 +64,7 @@ beforeAll(async () => {
   await seedOwner(f.db, "owner@example.com", "Test-only-password-123");
   app = createApp(
     f.db,
-    readConfig({ DATABASE_URL: "postgresql://test:test@localhost/test" }),
+    readConfig({ ENABLE_FORECAST_RESEARCH: "true", DATABASE_URL: "postgresql://test:test@localhost/test" }),
   );
   const login = await request(app)
     .post("/api/auth/login")

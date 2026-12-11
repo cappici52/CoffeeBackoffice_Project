@@ -3,7 +3,6 @@ import Stocktakes from './Stocktakes';
 import Lots from './Lots';
 import Purchasing from './Purchasing';
 import InventoryFinance from './InventoryFinance';
-import Replenishment from './Replenishment';
 import { Link,useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { useAuth } from '../App';
@@ -96,7 +95,6 @@ export default function Inventory() {
             ["stocktakes", "ตรวจนับสต็อก"],
             ["lots", "ล็อต / วันหมดอายุ"],
             ["purchasing", "จัดซื้อ"],
-            ["replenishment", "แผนสั่งเพิ่ม"],
             ...(owner ? [["finance", "ต้นทุน / ค่าใช้จ่าย"]] : []),
           ].map(([value, label]) => (
             <button
@@ -123,7 +121,6 @@ export default function Inventory() {
       {tab === 'stocktakes' && <Stocktakes />}
       {tab === 'lots' && <Lots />}
       {tab === 'purchasing' && <Purchasing />}
-      {tab === 'replenishment' && <Replenishment />}
       {tab === 'finance' && owner && <InventoryFinance />}
       {tab === "ingredients" && (
         <>

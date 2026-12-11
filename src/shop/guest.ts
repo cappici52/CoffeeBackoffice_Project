@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
+import { recommendationLabels } from './recommendations.js';
 import type { Database, Sql } from "../db.js";
 import type { Config } from "../config.js";
 import { tokenHash } from "../security.js";
@@ -124,11 +125,13 @@ export function guestRouter(db: Database, config: Config) {
         "SELECT id,name,sort_order FROM categories ORDER BY sort_order,name",
       )
     ).rows;
+    const labels = await recommendationLabels(db);
     res.json({
       table: { name: table.name },
       categories,
       products: products.map((p) => ({
         ...p,
+        ...labels[p.id],
         option_groups: groups
           .filter((g) => g.product_id === p.id)
           .map((g) => ({

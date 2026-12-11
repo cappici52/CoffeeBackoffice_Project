@@ -54,7 +54,7 @@ beforeAll(async () => {
   await seedOwner(fixture.db, "owner@example.com", "Coffee-test-password1");
   app = createApp(
     fixture.db,
-    readConfig({ DATABASE_URL: "postgresql://test:test@localhost/test" }),
+    readConfig({ ENABLE_FORECAST_RESEARCH: "true", DATABASE_URL: "postgresql://test:test@localhost/test" }),
   );
   const login = await request(app)
     .post("/api/auth/login")

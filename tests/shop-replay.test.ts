@@ -48,7 +48,7 @@ test("replay runs real order, stock, refund and closing handlers with marked his
     const replay = replayDatabase(db, () => "2026-04-01T05:00:00.000Z", run);
     const app = createApp(
       replay,
-      readConfig({ DATABASE_URL: "postgresql://test:test@localhost/test" }),
+      readConfig({ ENABLE_FORECAST_RESEARCH: "true", DATABASE_URL: "postgresql://test:test@localhost/test" }),
     );
     const origin = "http://localhost:3001";
     const login = await request(app)

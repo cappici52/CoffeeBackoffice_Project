@@ -50,8 +50,7 @@ const Kds = lazy(() => import("./pages/Kds"));
 const Menu = lazy(() => import("./pages/Menu"));
 const Inventory = lazy(() => import("./pages/Inventory"));
 const Reports = lazy(() => import("./pages/Reports"));
-const Forecast = lazy(() => import("./pages/Forecast"));
-const HistoricalReplay = lazy(() => import("./pages/HistoricalReplay"));
+const Recommendations = lazy(() => import("./pages/Recommendations"));
 const UserAdmin = lazy(() => import("./pages/Users"));
 const Account = lazy(() => import("./pages/Account"));
 const Receipt = lazy(() => import("./pages/Receipt"));
@@ -177,8 +176,8 @@ const navigation = [
     roles: ["owner", "manager"],
   },
   {
-    to: "/forecast",
-    label: "พยากรณ์",
+    to: "/recommendations",
+    label: "เมนูน่าสนใจ",
     icon: ChartNoAxesCombined,
     roles: ["owner", "manager"],
   },
@@ -381,22 +380,8 @@ function Shell({ logout }: { logout: () => Promise<void> }) {
                   </Only>
                 }
               />
-              <Route
-                path="/forecast"
-                element={
-                  <Only roles={["owner", "manager"]}>
-                    <Forecast />
-                  </Only>
-                }
-              />
-              <Route
-                path="/forecast/replay"
-                element={
-                  <Only roles={["owner", "manager"]}>
-                    <HistoricalReplay />
-                  </Only>
-                }
-              />
+              <Route path="/recommendations" element={<Only roles={["owner", "manager"]}><Recommendations /></Only>} />
+              <Route path="/forecast/*" element={<Navigate to="/recommendations" replace />} />
               <Route
                 path="/users"
                 element={

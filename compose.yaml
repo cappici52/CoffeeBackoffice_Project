@@ -22,7 +22,6 @@ services:
       APP_ORIGIN: http://localhost:3001
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3001}
       DATABASE_URL: postgresql://coffee:${POSTGRES_PASSWORD:-coffee_dev_only}@db:5432/${POSTGRES_DB:-coffee}
-      FORECAST_SERVICE_URL: http://forecast:8001
     ports:
       - "127.0.0.1:3001:3001"
     depends_on:
@@ -35,6 +34,7 @@ services:
       timeout: 5s
       retries: 20
   forecast:
+    profiles: [research]
     build: ./forecast-service
     volumes:
       - coffee_forecast_models:/app/runtime
@@ -46,11 +46,11 @@ services:
       timeout: 5s
       retries: 10
   forecast-worker:
+    profiles: [research]
     build: .
     environment:
       NODE_ENV: development
       DATABASE_URL: postgresql://coffee:${POSTGRES_PASSWORD:-coffee_dev_only}@db:5432/${POSTGRES_DB:-coffee}
-      FORECAST_SERVICE_URL: http://forecast:8001
     depends_on:
       api:
         condition: service_healthy

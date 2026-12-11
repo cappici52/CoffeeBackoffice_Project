@@ -25,7 +25,7 @@ export function ProductBrowser({
   const filtered =
     catalog?.products.filter(
       (p) =>
-        (category === "all" || p.category_id === category) &&
+        (category === "all" || (category === "recommended" ? p.is_featured || p.is_bestseller : p.category_id === category)) &&
         p.name.toLocaleLowerCase().includes(q.toLocaleLowerCase()),
     ) ?? [];
   return (
@@ -52,6 +52,7 @@ export function ProductBrowser({
         >
           ทั้งหมด
         </button>
+        <button className={category === 'recommended' ? 'selected' : ''} onClick={() => {setCategory('recommended');setLimit(24);}}>เมนูน่าสนใจ</button>
         {catalog?.categories.map((c) => (
           <button
             key={c.id}
@@ -76,6 +77,8 @@ export function ProductBrowser({
           >
             <MenuPhoto src={p.image_url} />
             <strong>{p.name}</strong>
+            {p.is_featured && <span className="caption">แนะนำโดยร้าน</span>}
+            {p.is_bestseller && <span className="caption">ขายดีใน 30 วัน</span>}
             <span className="product-price">
               {p.is_available ? money(p.price_satang) : "ปิดขายชั่วคราว"}
             </span>

@@ -31,7 +31,7 @@ test('coverage must include every day through arrival and review, with tomorrow 
 test('operational planning discloses limited history and excludes simulation archives',async()=>{
  const f=await testDatabase();try{
   await migrate(f.db);await seedOwner(f.db,'planner@example.com','Test-planner-password-123');
-  const app=createApp(f.db,readConfig({DATABASE_URL:'postgresql://test:test@localhost/test'}));
+  const app=createApp(f.db,readConfig({ENABLE_FORECAST_RESEARCH: "true", DATABASE_URL:'postgresql://test:test@localhost/test'}));
   const login=await request(app).post('/api/auth/login').set('Origin','http://localhost:3001').send({email:'planner@example.com',password:'Test-planner-password-123'}).expect(200);
   const cookie=login.headers['set-cookie']![0]!.split(';')[0]!,supplier=randomUUID(),category=randomUUID(),product=randomUUID(),ingredient=randomUUID(),day=businessDate();
   await f.db.query("INSERT INTO suppliers(id,name,lead_time_days) VALUES($1,'Planner fixture',0)",[supplier]);

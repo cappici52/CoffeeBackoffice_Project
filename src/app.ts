@@ -11,10 +11,12 @@ import { inventoryRouter } from "./shop/inventory.js";
 import { stocktakesRouter } from './shop/stocktakes.js';
 import { lotsRouter } from './shop/lots.js';
 import { purchasingRouter } from './shop/purchasing.js';
-import { replenishmentRouter } from './shop/replenishment.js';
+
 import { ordersRouter } from "./shop/orders.js";
 import { reportsRouter } from "./shop/reports.js";
-import { forecastsRouter } from "./shop/forecasts.js";
+import { recommendationsRouter } from "./shop/recommendations.js";
+import { forecastsRouter } from './shop/forecasts.js';
+import { replenishmentRouter } from './shop/replenishment.js';
 import { resolve } from "node:path";
 import { existsSync } from "node:fs";
 import { guestRouter } from "./shop/guest.js";
@@ -117,19 +119,16 @@ export function createApp(db: Database, config: Config) {
       auth.requireRoles("owner"),
     ),
   );
-  app.use(
-    "/api",
-    forecastsRouter(
-      db,
-      config,
-      auth.authenticate,
-      auth.requireRoles("owner", "manager"),
-    ),
-  );
+  app.use('/api',recommendationsRouter(db,auth.authenticate,auth.requireRoles('owner','manager')));
+  // Explicit opt-in for archived research tools; disabled in the shop application.
+  if(config.ENABLE_FORECAST_RESEARCH){
+    app.use('/api',forecastsRouter(db,config,auth.authenticate,auth.requireRoles('owner','manager')));
+    app.use('/api',replenishmentRouter(db,auth.authenticate,auth.requireRoles('owner','manager')));
+  }
   app.use('/api',stocktakesRouter(db,auth.authenticate,auth.requireRoles('owner','manager')));
   app.use('/api',lotsRouter(db,auth.authenticate,auth.requireRoles('owner','manager')));
   app.use('/api',purchasingRouter(db,auth.authenticate,auth.requireRoles('owner','manager')));
-  app.use('/api',replenishmentRouter(db,auth.authenticate,auth.requireRoles('owner','manager')));
+
   const frontend = resolve("dist/client");
   if (existsSync(frontend)) {
     app.use(express.static(frontend));

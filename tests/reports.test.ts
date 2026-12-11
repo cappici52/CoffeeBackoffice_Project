@@ -31,7 +31,7 @@ beforeAll(async () => {
   await seedOwner(fixture.db, "owner@example.com", "Coffee-password-123");
   app = createApp(
     fixture.db,
-    readConfig({ DATABASE_URL: "postgresql://test:test@localhost/test" }),
+    readConfig({ ENABLE_FORECAST_RESEARCH: "true", DATABASE_URL: "postgresql://test:test@localhost/test" }),
   );
   const hash = (
     await fixture.db.query("SELECT password_hash FROM users LIMIT 1")
