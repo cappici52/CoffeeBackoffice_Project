@@ -4,10 +4,11 @@ import { z } from "zod";
 import type { Database } from "../db.js";
 import type { Config } from "../config.js";
 import { newToken } from "../security.js";
+import { localPublicOrigin } from '../local-public-origin.js';
 import { fail, idSchema, pagination, record } from "./shared.js";
 
 export function publicOrigin(config: Config) {
-  return config.PUBLIC_ORIGIN ?? config.APP_ORIGIN;
+  return localPublicOrigin(config);
 }
 export function tablesRouter(
   db: Database,

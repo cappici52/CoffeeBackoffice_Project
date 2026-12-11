@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import QRCode from "qrcode";
 import { Copy, Plus, Printer, RefreshCw } from "lucide-react";
-import { mutate, useResource } from "../lib";
+import { api, mutate, useResource } from "../lib";
 import { tableLabel } from "../menu";
 import {
   CheckField,
@@ -32,6 +32,16 @@ export default function Tables() {
   const [busy, setBusy] = useState(false);
   const confirm = useConfirm();
   const toast = useToast();
+  async function openQr(table:DiningTable){
+    setFailure('');
+    try{
+      const fresh=await api<{tables:DiningTable[]}>('/tables?page='+page);
+      const current=fresh.tables.find(t=>t.id===table.id);
+      if(!current?.is_active)throw new Error('โต๊ะนี้ปิดรับออเดอร์แล้ว กรุณาโหลดรายการใหม่');
+      setQr(current);
+      resource.reload();
+    }catch(error){setFailure(error instanceof Error?error.message:'โหลด QR ไม่สำเร็จ');}
+  }
   async function rotate(table: DiningTable) {
     if (
       !(await confirm({
@@ -120,7 +130,7 @@ export default function Tables() {
                     </td>
                     <td>
                       <button
-                        onClick={() => setQr(table)}
+                        onClick={() => void openQr(table)}
                         disabled={!table.is_active}
                       >
                         ดู / พิมพ์ QR

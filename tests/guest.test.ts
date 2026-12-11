@@ -52,6 +52,7 @@ beforeAll(async () => {
   app = createApp(
     fixture.db,
     readConfig({
+      NODE_ENV: 'test',
       DATABASE_URL: "postgresql://test:test@localhost/test",
       APP_ORIGIN: origin,
       PUBLIC_ORIGIN: guestOrigin,
