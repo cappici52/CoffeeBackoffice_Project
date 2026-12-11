@@ -326,23 +326,23 @@ try {
   await page
     .getByRole("button", { name: "เพิ่มหมวดหมู่", exact: true })
     .click();
-  await page.getByLabel("ชื่อหมวดหมู่", { exact: true }).fill("ทดสอบ QA");
+  await page.getByLabel("ชื่อหมวดหมู่", { exact: true }).fill("เมนูพิเศษ");
   await page
     .getByRole("button", { name: "บันทึกหมวดหมู่", exact: true })
     .click();
   await expect(
-    page.getByRole("rowheader", { name: "ทดสอบ QA", exact: true }),
+    page.getByRole("rowheader", { name: "เมนูพิเศษ", exact: true }),
   ).toBeVisible();
   await go("/menu");
   await page.getByRole("button", { name: "เพิ่มเมนู", exact: true }).click();
-  await page.getByLabel("ชื่อเมนู", { exact: true }).fill("เมนู QA");
+  await page.getByLabel("ชื่อเมนู", { exact: true }).fill("เมนูตัวอย่าง");
   await page
     .getByLabel("หมวดหมู่", { exact: true })
-    .selectOption({ label: "ทดสอบ QA" });
+    .selectOption({ label: "เมนูพิเศษ" });
   await page.getByLabel("ราคา (บาท)", { exact: true }).fill("45");
   await page.getByRole("button", { name: "บันทึกเมนู", exact: true }).click();
   await expect(
-    page.getByRole("rowheader", { name: "เมนู QA", exact: true }),
+    page.getByRole("rowheader", { name: "เมนูตัวอย่าง", exact: true }),
   ).toBeVisible();
   const photoRow = page.getByRole("row").filter({
     has: page.getByRole("rowheader", { name: "ลาเต้", exact: true }),
@@ -404,7 +404,7 @@ try {
   await go("/inventory?tab=recipes");
   await page
     .getByLabel("เลือกเมนูเพื่อจัดการสูตร", { exact: true })
-    .selectOption({ label: "เมนู QA" });
+    .selectOption({ label: "เมนูตัวอย่าง" });
   await page
     .getByRole("button", { name: "เพิ่มวัตถุดิบ", exact: true })
     .click();
@@ -634,6 +634,14 @@ try {
     "Unexpected browser console errors or warnings",
   );
   checks.push("Keyboard focus and no runtime exceptions");
+  if(process.env.CAPTURE_REPORT_IMAGES==='1'){
+    const routes={tables:'/tables',orders:'/orders',menu:'/menu',categories:'/menu?tab=categories',inventory:'/inventory',recipe:'/inventory?tab=recipes',movements:'/inventory?tab=movements',stocktake:'/inventory?tab=stocktakes',lots:'/inventory?tab=lots',purchasing:'/inventory?tab=purchasing',finance:'/inventory?tab=finance',users:'/users',account:'/account',printer:'/printer-test',acceptance:'/acceptance',reports:'/reports',pos:'/pos'};
+    for(const [name,path] of Object.entries(routes)){
+      await go(path);
+      await page.locator('main').waitFor();
+      await page.screenshot({path:join(output,'current-'+name+'.png'),fullPage:true});
+    }
+  }
   console.log(
     JSON.stringify(
       {

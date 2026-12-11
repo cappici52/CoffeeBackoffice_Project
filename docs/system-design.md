@@ -4,7 +4,7 @@
 
 ## ปัญหาและวัตถุประสงค์
 
-ลดการส่งรายการซ้ำระหว่างรับออเดอร์ บาร์ และแคชเชียร์ เก็บสูตร/ยอดสต็อกในที่เดียว เชื่อมรายการรับเงินกับรายงาน และใช้ประวัติยอดขายเพื่อเสนอปริมาณเตรียม/วัตถุดิบ พิสูจน์การทำงานด้วยการทดสอบ transaction, สิทธิ์, เครือข่ายขัดข้อง และกระบวนการขายครบวงจร ความแม่นยำพยากรณ์ต้องวัดแยกด้วยข้อมูลอนาคตของร้าน
+เชื่อมการขาย บาร์ การชำระ สูตร และสต็อกในระบบร้านเดียว พร้อมเมนูแนะนำโดยเจ้าของร้านและเมนูขายดีจากจำนวนขายสำเร็จย้อนหลัง รายละเอียดกฎและข้อมูลทดลองดู [เมนูแนะนำ](menu-recommendations.md)
 
 ## สถาปัตยกรรม
 
@@ -14,15 +14,12 @@ flowchart LR
   Staff[พนักงาน: React บน browser] -->|Session cookie / JSON| API[Express TypeScript API]
   API -->|SSE สถานะออเดอร์| Staff
   API --> DB[(PostgreSQL)]
-  API -->|ประวัติรายเมนูและราคา| Model[FastAPI พยากรณ์]
-  Worker[Worker หลัง 02:00 Bangkok] --> APIService[ฟังก์ชัน generateForecasts]
-  APIService --> DB
-  APIService --> Model
-  Model --> Artifacts[โมเดลต้นฉบับและโมเดลร้าน]
+  API --> Rules[กฎเมนูแนะนำและการรวมยอดขาย]
+  Rules --> DB
   Backup[pg_dump / pg_restore] --> DB
 ```
 
-Frontend build เสิร์ฟจาก origin เดียวกับ API; development ใช้ Vite proxy ได้ Browser ไม่เชื่อมฐานข้อมูลหรือบริการพยากรณ์โดยตรง ผลพยากรณ์บันทึกใน DB ก่อนหน้าเว็บอ่าน Scheduler ใช้ advisory lock กัน worker ซ้อน และมี run_date กันการทำสำเร็จซ้ำวันเดิม
+Frontend build เสิร์ฟจาก origin เดียวกับ API Browser ไม่เชื่อมฐานข้อมูลโดยตรง ระบบร้านไม่ต้องใช้ Python/FastAPI หรือ worker พยากรณ์ เครื่องมือวิจัยเก่าเก็บไว้เพื่ออ่านย้อนหลังและปิด API ตามค่าเริ่มต้น
 
 ## ผู้ใช้และกรณีใช้งาน
 
@@ -31,7 +28,7 @@ Frontend build เสิร์ฟจาก origin เดียวกับ API; 
 | ลูกค้า  | ดูเมนู สั่งจากโต๊ะ ติดตามรายการของตน                                  | ไม่มี staff session/รายการลูกค้าคนอื่น   |
 | cashier | POS ตรวจ/ยืนยัน QR รับเงินจริง ส่งมอบ พิมพ์ใบเสร็จ                    | ไม่มีจัดการต้นทุน/บัญชีผู้ใช้            |
 | kitchen | KDS สูตร เริ่มทำ/พร้อมเสิร์ฟ                                          | ไม่มีข้อมูลเงินหรือรายงาน                |
-| manager | เมนู รูป สูตร สต็อก โต๊ะ รายงาน/ปิดวัน พยากรณ์ จัดการ cashier/kitchen | ไม่จัดการ owner/manager หรือดูกำไร owner |
+| manager | เมนู รูป สูตร สต็อก โต๊ะ รายงาน/ปิดวัน สถิติเมนู จัดการ cashier/kitchen | ไม่จัดการ owner/manager หรือดูกำไร owner |
 | owner   | งานทั้งหมด กำไร ผู้ใช้ audit API                                      | ลดสิทธิ์ตนเอง/ลบ owner สุดท้ายไม่ได้     |
 
 ## ลำดับการสั่งและจ่ายหลังทาน
@@ -85,7 +82,8 @@ erDiagram
   orders o|--o{ stock_movements : consumes
   users ||--o{ day_closings : closes
   products ||--o{ sales_daily : aggregates
-  products ||--o{ forecasts : predicts
+  products ||--o{ menu_demo_sales : test_observations
+  users ||--o{ menu_demo_sales : records
   users ||--o{ menu_images : uploads
 ```
 
@@ -99,7 +97,7 @@ Diagram แสดงความสัมพันธ์หลัก ไม่�
 | sessions                                | token_hash PK, user_id, expires_at                                           | เก็บเฉพาะ hash, cookie HttpOnly           |
 | audit_logs                              | identity id, actor_id, action, entity UUID, details                          | บันทึกเหตุการณ์เปลี่ยนข้อมูล              |
 | categories                              | UUID, name, sort_order                                                       | หมวดเมนู                                  |
-| products                                | UUID, category_id, price_satang, image_url, station, version, forecast_since | archive แทนลบประวัติ                      |
+| products                                | UUID, category_id, price_satang, image_url, station, version, is_featured | archive แทนลบประวัติ                      |
 | product_option_groups / product_options | UUID, parent FK, ราคาเพิ่ม, วัตถุดิบเพิ่ม/ทดแทน                              | ตรวจ required/multi-select และสูตร        |
 | recipes                                 | product_id PK/FK, version                                                    | สูตรหลักของเมนู                           |
 | recipe_ingredients / recipe_steps       | product FK, ingredient FK หรือ step_no                                       | ปริมาณฐาน, ขั้นตอน/เวลา/รูป               |
@@ -111,8 +109,6 @@ Diagram แสดงความสัมพันธ์หลัก ไม่�
 | stock_movements                         | UUID, ingredient, qty, balance_after, reason, order ref                      | บัญชีรับเข้า/ใช้/คืน/เสีย                 |
 | day_closings                            | date PK, closed_by, summary                                                  | วันปิดแล้วคงสรุปและขวางแก้เงินย้อนหลัง    |
 | sales_daily                             | date/product/source compound unique, qty/revenue                             | แยก actual/demo ไม่ผสมเป็นยอดเงินจริง     |
-| forecasts                               | UUID, date/product unique, point/bounds, version/source/generated_at         | bounds เป็นคู่ nullable; ไม่สร้างช่วงปลอม |
-| forecast_jobs                           | run_date PK, model_version, completed_at                                     | สำเร็จวันละครั้งหลัง 02:00                |
 | dining_tables                           | UUID, name unique, qr_token, active, version                                 | เปลี่ยน QR/ปิดรับรายการใหม่               |
 | menu_images                             | UUID unique, SHA-256 PK, bytea, width/height, creator                        | รูป WebP สาธารณะ, backup ใน DB            |
 | schema_migrations                       | name PK, checksum, applied_at                                                | migrations ที่ใช้แล้วแก้ไม่ได้            |
@@ -128,7 +124,7 @@ Diagram แสดงความสัมพันธ์หลัก ไม่�
 | สูตร/สต็อก  | `/api/ingredients`, `/api/recipes/:id`, `/api/stock-movements` | role/version, SQL transaction                                  |
 | ออเดอร์     | `/api/orders`, `/api/kds`, `/api/events`                       | role และ transition; แยก kitchen จากเงิน                       |
 | รายงาน      | `/api/reports`, `/api/reports/close`, `/api/audit-logs`        | manager/owner; กำไร/audit เฉพาะ owner                          |
-| พยากรณ์     | `/api/forecasts`, `/api/forecasts/generate`                    | manager/owner, ช่วงวัน/เมนูตรวจบน server                       |
+| เมนูแนะนำ | `/api/recommendations`, `/api/recommendations/demo-sales` | owner/manager อ่านสถิติและข้อมูลทดลอง, เฉพาะ owner เลือกเมนูแนะนำ |
 | ลูกค้า/โต๊ะ | `/api/guest/*`, `/api/tables`                                  | table capability/public whitelist; โต๊ะจัดการโดย manager/owner |
 
 ทุก staff mutation ตรวจ Origin; SQL ใช้ parameters; session/guest tracking เก็บ hash; public tracking ไม่เปิดรายการออเดอร์ทั้งหมด ราคาและสูตรคิดจาก server ไม่เชื่อราคาที่ client ส่งมา CSP/Helmet ป้องกัน browser ตาม environment ควบคู่ HTTPS ใน production สิทธิ์ตรวจบน server ทุกครั้ง รูปผ่าน decoder และลบ metadata; ไม่รับ SVG/HTML เป็นรูป
@@ -136,3 +132,5 @@ Diagram แสดงความสัมพันธ์หลัก ไม่�
 ## ขอบเขตที่ยังต้องพิสูจน์นอกเครื่องพัฒนา
 
 ไม่มีหลักฐานการใช้งานจากร้านจริง/ผลประเมินผู้ใช้จริง จนกว่าจะเก็บตาม acceptance plan ไม่มีข้อมูล hardware printer, gateway, IoT, domain หรือ production host ที่ระบุไว้ จึงไม่อ้างว่าเชื่อมอุปกรณ์/บริการเหล่านั้นแล้ว ไม่รวมสมาชิก/แต้ม/หลายสาขาในขอบเขตปัจจุบัน
+
+ตาราง `menu_demo_sales` เก็บ id, product_id, sale_date, qty, note, created_by, created_at ไม่เชื่อมยอดเงินจริงหรือบัญชีสต็อก ป้ายขายดีอ่านเฉพาะออเดอร์ completed และ payments paid โดยกันรายการจำลองออก

@@ -6,7 +6,7 @@
 
 ติดตั้งตาม README และกำหนด `.env` เฉพาะเครื่อง รัน `npm run db:migrate`, `npm run db:seed`, `npm run build`, `npm run local` การเปิดครั้งถัดไปใช้ `npm run local` ใน terminal ที่เปิดค้างไว้ ไม่ต้อง seed/demo ซ้ำ หน้าเว็บคือ http://localhost:3001
 
-ก่อนเปิดร้านรัน `npm run ops:check` คำสั่งอ่านอย่างเดียว ตรวจ migrations/checksums, owner, เมนูที่ไม่มีสูตร/รูป, สต็อกต่ำ, บัญชี/ประวัติตัวอย่าง, เงินค้าง, frontend, API, forecast และอายุ backup ค่า FAIL ต้องแก้ก่อนใช้ส่วนที่เกี่ยวข้อง WARN ต้องตรวจตามบริบท (เช่น สต็อกต่ำไม่ใช่ระบบล่ม) ไม่ได้ทดสอบ firewall/อุปกรณ์จริงแทนผู้ใช้
+ก่อนเปิดร้านรัน `npm run ops:check` คำสั่งอ่านอย่างเดียว ตรวจ migrations/checksums, owner, เมนูที่ไม่มีสูตร/รูป, สต็อกต่ำ, บัญชี/ประวัติตัวอย่าง, เงินค้าง, frontend, API และอายุ backup ค่า FAIL ต้องแก้ก่อนใช้ส่วนที่เกี่ยวข้อง WARN ต้องตรวจตามบริบท (เช่น สต็อกต่ำไม่ใช่ระบบล่ม) ไม่ได้ทดสอบ firewall/อุปกรณ์จริงแทนผู้ใช้
 
 เจ้าของร้านตรวจชื่อเมนู ราคา ตัวเลือก ปริมาณสูตร หน่วยวัตถุดิบ และยอดตั้งต้นให้ตรงร้าน เพิ่มพนักงานจริงใน **ผู้ใช้งาน** แล้วปิดบัญชีตัวอย่างผ่านหน้าจอหลังสร้างบัญชีทดแทน เปลี่ยนรหัสผ่าน owner และพนักงานก่อนใช้จริง ห้ามแชร์บัญชี owner ให้ครัว/แคชเชียร์ ไม่ล้างข้อมูลร้านเดิมเพื่อเริ่มสาธิต ใช้ฐานแยกเมื่อทดลอง
 
@@ -27,7 +27,7 @@
 
 หากมี Wi-Fi และ Ethernet หรือ VPN พร้อมกันจนเลือกไม่ได้ คำสั่งจะแสดง IP ที่พบ ให้ระบุ `npm run local:lan -- --ip <IP ของคอมในฮอตสปอต>` IP ที่ระบุต้องถูกใช้อยู่บนคอมจริง คำสั่งข้ามชื่อ virtual/VPN adapters ที่รู้จัก แต่ไม่อาจตรวจ VPN ทุกชนิดได้ ควรปิด VPN ที่ไม่จำเป็นตอนสาธิต
 
-ถ้าต้องการตั้งค่าอย่างเดียวโดยไม่เปิดบริการ ใช้ `npm run network:prepare` (หรือ `npm run network:prepare -- --ip <IP>`) แล้ว restart API ที่เปิดอยู่ คำสั่งนี้ไม่ปิด process/เปลี่ยน firewall อัตโนมัติ `local:lan` จะไม่เปิด API ซ้ำถ้าพบว่าเปิดอยู่แล้ว และจะใช้ forecast service ที่เปิดอยู่แทนการเปิดซ้ำ
+ถ้าต้องการตั้งค่าอย่างเดียวโดยไม่เปิดบริการ ใช้ `npm run network:prepare` (หรือ `npm run network:prepare -- --ip <IP>`) แล้ว restart API ที่เปิดอยู่ คำสั่งนี้ไม่ปิด process/เปลี่ยน firewall อัตโนมัติ `local:lan` จะไม่เปิด API ซ้ำถ้าพบว่าเปิดอยู่แล้ว
 
 QR ที่พิมพ์แล้วไม่สามารถเปลี่ยน URL ในตัวเองได้ การเลือก IP อัตโนมัติทำให้ **QR ที่เปิดใหม่** ชี้ถูกหลังย้ายเครือข่ายเท่านั้น ถ้าต้องใช้ QR เดิมถาวรหรือให้มือถือบนเครือข่ายอื่นเข้า ต้องใช้ HTTPS URL คงที่ที่เข้าถึงได้จากอินเทอร์เน็ต
 
@@ -75,7 +75,7 @@ npm run db:restore -- .local/backups/coffee-เวลาที่สำรอง
 | ข้อมูลถูกแก้แล้ว     | ปิดฟอร์ม โหลดรายการล่าสุด แล้วแก้อีกครั้ง ระบบไม่ทับงานผู้อื่น                   |
 | รับเงินแล้วไม่แน่ใจ  | ตรวจออเดอร์เดิม/รายงาน/เงินจริงก่อนลองซ้ำ ห้ามรับเงินซ้ำ                         |
 | ปิดวันไม่ได้         | ตรวจออเดอร์ที่ยังไม่ส่งมอบและรายการค้างชำระ รวมเสิร์ฟแล้ว                        |
-| พยากรณ์ข้อมูลไม่พอ   | ตรวจการปิดวัน/ประวัติต่อเนื่อง ไม่เติมยอดปลอมหรือศูนย์ให้วันที่ไม่ทราบ           |
+| เมนูขายดียังไม่แสดง | ตรวจรายการส่งมอบและรับเงินแล้วใน 30 วัน เจ้าของเลือกเมนูแนะนำเองได้ |
 | backup ล้มเหลว       | PG_BIN/version18, สิทธิ์ฐาน, พื้นที่ว่าง; เก็บ backup ก่อนหน้าจนชุดใหม่ผ่าน      |
 
 ## เปิดผ่านอินเทอร์เน็ต
@@ -84,14 +84,6 @@ npm run db:restore -- .local/backups/coffee-เวลาที่สำรอง
 
 ยังไม่มีโดเมน/เครื่องปลายทางที่ผู้ใช้ระบุ จึงไม่ได้เผยแพร่ระบบสู่สาธารณะหรือซื้อบริการ หากมีหลาย API instances ต้องใช้ shared rate-limit store และกำหนด trusted proxy ตาม topology จริง ห้ามตั้ง `trust proxy=true` แบบไม่จำกัด
 
-## Forecast v5 operations
+## เมนูแนะนำและข้อมูลทดลอง
 
-See [active architecture and APIs](forecast-v5.md). Run migrations after a verified backup; migration 014 is additive and keeps old forecasts. Keep Node and FastAPI at the same version. Worker needs yesterday's closing after 02:00 Bangkok and creates all three horizons atomically; a missing closing waits and failures retry. `FORECAST_SAFETY_FACTOR` defaults to 1 (1–2 supported); the dashboard can override its view without changing saved snapshots. New v5 models refit from saved business inputs and do not require offline ProjectA artifacts/runtime caches. Do not confuse a retrospective analysis with a prediction actually issued in the past. Genuine accuracy requires future customer outcomes; simulation and old-pipeline results remain separately labeled.
-
-## Warehouse extension (2026-11-04)
-
-See [single-shop operations and migration](single-shop.md) and the [earlier implementation status](project-completion-status.md). Inventory supports stocktaking, lot and expiry tracking, supplier purchasing and partial receipts, and expense history. Normal startup leaves demo sales generation disabled. Legacy stock keeps its unknown provenance, cost, and expiry until reviewed.
-
-For manual acceptance use `/acceptance` and [the participant template](acceptance-session-template.md); physical printer testing uses `/printer-test` and [the device checklist](printer-acceptance.md). Neither page is evidence that unavailable participants/hardware were tested. Future genuine-sales validation follows [the prospective collection protocol](prospective-validation.md).
-
-`npm run test:load` creates a retained isolated QA schema and verifies operational source counts/stock hashes; it must never be substituted with production traffic generation. Current local measurements and limitations are in the completion guide. Backup verification databases and QA schemas are retained; deleting them requires a separate reviewed decision.
+เปิดเมนูน่าสนใจเพื่อเลือกช่วง 7 หรือ 30 วัน ข้อมูลทดลองมีป้ายแยกและไม่เปลี่ยนยอดขายหรือสต็อก ดู [คู่มือเมนูแนะนำ](menu-recommendations.md) บริการพยากรณ์และ worker เดิมไม่อยู่ในคำสั่งเปิดระบบร้านแล้ว

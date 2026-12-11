@@ -131,6 +131,7 @@ try {
     ["API", `http://127.0.0.1:${config.PORT}/api/health`],
     ["Forecast", config.FORECAST_SERVICE_URL + "/health"],
   ]) {
+    if(label==='Forecast'&&!config.ENABLE_FORECAST_RESEARCH)continue;
     try {
       const result = await fetch(url!, { signal: AbortSignal.timeout(5000) });
       report(result.ok ? "PASS" : "FAIL", `${label} health`);
