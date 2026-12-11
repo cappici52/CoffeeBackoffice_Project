@@ -65,6 +65,12 @@ export async function qrBrowserChecks({ browser, page, base, output, checks }) {
     ).toBeVisible();
     await expect(customer.locator(".product-tile").first()).toBeVisible();
     await expect(customer.locator(".product-tile img")).toHaveCount(8);
+    const suggestions=customer.getByRole('region',{name:'เมนูน่าสนใจระหว่างเลือกอาหาร'});
+    await expect(suggestions).toBeVisible();
+    await suggestions.getByRole('button').first().click();
+    await expect(customer.getByRole('dialog').last()).toBeVisible();
+    await customer.getByRole('dialog').last().getByRole('button',{name:'ย้อนกลับ',exact:true}).click();
+    checks.push('Customer sees suggested menu photos immediately and opens the regular item/options editor');
     await expect(
       customer.getByRole("link", { name: /เครดิตภาพ|CC BY|ภาพต้นฉบับ/ }),
     ).toHaveCount(0);

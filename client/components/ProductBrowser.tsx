@@ -11,6 +11,7 @@ export function ProductBrowser({
   reload,
   locked,
   onChoose,
+  showSuggestions = false,
 }: {
   catalog: MenuCatalog | null;
   loading: boolean;
@@ -18,10 +19,15 @@ export function ProductBrowser({
   reload: () => void;
   locked: boolean;
   onChoose: (product: MenuProduct) => void;
+  showSuggestions?: boolean;
 }) {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("all");
   const [limit, setLimit] = useState(24);
+  const available=catalog?.products.filter(p=>p.is_available)??[];
+  const picks=available.filter(p=>p.is_featured||p.is_bestseller)
+    .sort((a,b)=>Number(!!b.is_featured)-Number(!!a.is_featured));
+  const suggestions=(picks.length?picks:available).slice(0,4);
   const filtered =
     catalog?.products.filter(
       (p) =>
@@ -30,6 +36,18 @@ export function ProductBrowser({
     ) ?? [];
   return (
     <section className="catalog-panel">
+      {showSuggestions&&category==='all'&&!q.trim()&&suggestions.length>0&&(
+        <section className="menu-suggestions" aria-label="เมนูน่าสนใจระหว่างเลือกอาหาร">
+          <h2>{picks.length?'เมนูแนะนำ':'ลองดูเมนูเหล่านี้'}</h2>
+          <div className="suggestion-grid">
+            {suggestions.map(p=><button key={p.id} className="suggestion-tile" disabled={locked} onClick={()=>onChoose(p)}>
+              <MenuPhoto src={p.image_url}/><strong>{p.name}</strong>
+              <span className="caption">{p.is_featured?'แนะนำโดยร้าน':p.is_bestseller?'ขายดีใน 30 วัน':'เมนูที่เปิดขาย'}</span>
+              <span className="product-price">{money(p.price_satang)}</span>
+            </button>)}
+          </div>
+        </section>
+      )}
       <div className="toolbar">
         <SearchBox
           value={q}

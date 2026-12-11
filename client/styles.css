@@ -721,6 +721,14 @@ dialog::backdrop {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
+.menu-suggestions { margin-bottom: 28px; }
+.menu-suggestions h2 { font-size: 20px; margin: 0 0 12px; }
+.suggestion-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.suggestion-tile { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; text-align: left; white-space: normal; border-color: var(--primary); }
+.suggestion-tile strong { overflow-wrap: anywhere; }
+.suggestion-tile .menu-photo { margin-bottom: 4px; }
+.suggestion-tile .product-price { color: var(--primary); margin-top: auto; }
+@media (min-width: 760px) { .suggestion-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 .product-tile {
   display: flex;
   min-height: 150px;

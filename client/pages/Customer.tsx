@@ -284,6 +284,7 @@ function MenuPage({ token }: { token: string }) {
       )}
       <div className="customer-order-layout">
         <ProductBrowser
+          showSuggestions
           catalog={resource.data}
           loading={resource.loading}
           error={null}
