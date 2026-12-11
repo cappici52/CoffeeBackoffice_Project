@@ -79,11 +79,39 @@ export async function qrBrowserChecks({ browser, page, base, output, checks }) {
     await customer.emulateMedia({reducedMotion:'reduce'});
     await expect(suggestions.getByRole('button',{name:'เล่นสไลด์อัตโนมัติ',exact:true})).toBeVisible();
     await customer.emulateMedia({reducedMotion:'no-preference'});
+    for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
+      await customer.setViewportSize(viewport);
+      const sizes=[];
+      for(let i=0;i<8;i++){
+        await suggestions.locator('.suggestion-dots button').nth(i).click();
+        await expect(suggestions.locator('.suggestion-counter')).toHaveText(`${i+1} / 8`);
+        sizes.push(await suggestions.evaluate(section=>{
+          const box=section.querySelector('.suggestion-window').getBoundingClientRect();
+          const image=section.querySelector('.menu-photo').getBoundingClientRect();
+          return {height:box.height,imageHeight:image.height};
+        }));
+      }
+      assert(sizes.every(s=>s.height===sizes[0].height&&s.imageHeight===sizes[0].imageHeight),'Carousel height shifts between menus');
+    }
+    await customer.setViewportSize({width:390,height:844});
     checks.push('Single-menu carousel automatically advances, pauses, navigates manually and respects reduced motion');
     await suggestions.getByRole('button').first().click();
     await expect(customer.getByRole('dialog').last()).toBeVisible();
     await customer.getByRole('dialog').last().getByRole('button',{name:'ย้อนกลับ',exact:true}).click();
     checks.push('Customer sees suggested menu photos immediately and opens the regular item/options editor');
+    await customer.getByRole('button',{name:'ช่วยเลือกเมนู',exact:true}).click();
+    const helper=customer.getByRole('dialog',{name:'ช่วยเลือกเมนู',exact:true});
+    await helper.getByLabel('อยากกินอะไร',{exact:true}).fill('อยากกินของหวาน ไม่เอากาแฟ ไม่เกิน 70 บาท');
+    await helper.getByRole('button',{name:'ส่งข้อความช่วยเลือกเมนู',exact:true}).click();
+    await expect(helper.locator('.menu-helper-result').filter({hasText:'ชาไทย'})).toBeVisible();
+    assert.equal(await helper.locator('.menu-helper-result').filter({hasText:'ลาเต้'}).count(),0);
+    const helperAxe=await new AxeBuilder({page:customer}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+    assert.deepEqual(helperAxe.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],'Menu helper accessibility');
+    await customer.screenshot({path:join(output,'menu-helper-mobile.png'),fullPage:true});
+    await helper.locator('.menu-helper-result').filter({hasText:'ชาไทย'}).click();
+    await expect(customer.getByRole('dialog',{name:'ชาไทย',exact:true})).toBeVisible();
+    await customer.getByRole('dialog').last().getByRole('button',{name:'ย้อนกลับ',exact:true}).click();
+    checks.push('No-API menu helper combines Thai taste, coffee exclusion and budget, then opens the real item editor');
     await expect(
       customer.getByRole("link", { name: /เครดิตภาพ|CC BY|ภาพต้นฉบับ/ }),
     ).toHaveCount(0);

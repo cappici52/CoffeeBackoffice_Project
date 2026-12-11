@@ -4,6 +4,7 @@ import { money } from "../lib";
 import { QueryState, SearchBox } from "../ui";
 import { MenuPhoto } from "./MenuPhoto";
 import { MenuSuggestions } from './MenuSuggestions';
+import { MenuHelper } from './MenuHelper';
 
 export function ProductBrowser({
   catalog,
@@ -33,6 +34,7 @@ export function ProductBrowser({
     ) ?? [];
   return (
     <section className="catalog-panel">
+      {showSuggestions&&catalog&&<MenuHelper catalog={catalog} locked={locked} onChoose={onChoose}/>}
       {showSuggestions&&category==='all'&&!q.trim()&&<MenuSuggestions products={catalog?.products??[]} locked={locked} onChoose={onChoose}/>}
       <div className="toolbar">
         <SearchBox
