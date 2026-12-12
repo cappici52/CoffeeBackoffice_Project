@@ -23,7 +23,11 @@ try {
   $opened.Save()
   if(-not $SkipPdf){
     Write-Output 'Exporting PDF'
-    $opened.ExportAsFixedFormat((Join-Path $dir 'word.pdf'),17)
+    # Explicit options avoid the native exporter stalling on its default
+    # document-tagging/rights options. Export the complete report for printing.
+    $pdfPath=[IO.Path]::ChangeExtension($path,'.pdf')
+    $pageCount=$opened.ComputeStatistics(2)
+    $opened.ExportAsFixedFormat($pdfPath,17,$false,0,0,1,$pageCount,0,$false,$false,0,$false,$false,$false)
   }
   'Word pages: '+$opened.ComputeStatistics(2)
 } finally {
