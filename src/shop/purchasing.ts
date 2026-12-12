@@ -3,6 +3,7 @@ import { Router,type RequestHandler } from 'express';
 import { z } from 'zod';
 import type { Database } from '../db.js';
 import { idSchema,dateSchema,dateRange,quantity,text,note,fail,record,moveStock,businessDate } from './shared.js';
+import { profitReport } from './profit.js';
 
 export function purchasingRouter(db:Database,auth:RequestHandler,manage:RequestHandler){
  const r=Router();r.use(['/suppliers','/purchase-orders','/operating-expenses','/inventory-valuation'],auth,manage);
@@ -64,7 +65,7 @@ export function purchasingRouter(db:Database,auth:RequestHandler,manage:RequestH
  r.get('/operating-expenses/summary',async(req,res)=>{
   fail(res.locals.user.role==='owner',403,'FORBIDDEN');const p=dateRange.parse(req.query),values=[p.date_from,p.date_to];
   const cash=(await db.query(`SELECT coalesce(sum(amount_satang) FILTER(WHERE (paid_at AT TIME ZONE 'Asia/Bangkok')::date BETWEEN $1::date AND $2::date),0) AS received_satang,
-   coalesce(sum(amount_satang) FILTER(WHERE status='refunded' AND (refunded_at AT TIME ZONE 'Asia/Bangkok')::date BETWEEN $1::date AND $2::date),0) AS refunded_satang FROM payments`,values)).rows[0];
+   coalesce(sum(amount_satang) FILTER(WHERE p.status='refunded' AND (refunded_at AT TIME ZONE 'Asia/Bangkok')::date BETWEEN $1::date AND $2::date),0) AS refunded_satang FROM payments p JOIN orders o ON o.id=p.order_id WHERE p.simulation_run_id IS NULL AND o.simulation_run_id IS NULL`,values)).rows[0];
   const expenses=(await db.query('SELECT coalesce(sum(amount_satang),0) AS amount_satang FROM operating_expenses WHERE voided_at IS NULL AND date BETWEEN $1 AND $2',values)).rows[0];
   const costs=(await db.query(`SELECT coalesce(sum(a.qty * -l.unit_cost_satang) FILTER(WHERE l.unit_cost_satang IS NOT NULL),0) AS known_consumed_cost_satang,
    coalesce(sum(a.qty * -l.unit_cost_satang) FILTER(WHERE l.cost_estimated),0) AS estimated_consumed_cost_satang,
@@ -72,7 +73,8 @@ export function purchasingRouter(db:Database,auth:RequestHandler,manage:RequestH
    FROM payments p LEFT JOIN stock_movements m ON p.order_id=m.ref_order_id AND m.type='sale'
    LEFT JOIN lot_allocations a ON a.movement_id=m.id LEFT JOIN inventory_lots l ON l.id=a.lot_id
    WHERE p.status='paid' AND (p.paid_at AT TIME ZONE 'Asia/Bangkok')::date BETWEEN $1::date AND $2::date`,values)).rows[0];
-  res.json({cash,expenses,costs,basis:'Cash dates for receipts/refunds; known consumed lot cost for non-refunded paid orders; incomplete costs are disclosed. This is not audited net profit.'});
+  const profit=await profitReport(db,p.date_from,p.date_to);
+  res.json({cash,expenses,costs,profit,basis:'Sales and cost on delivery date; cash on payment/refund date; recorded expenses and known waste only. Missing and estimated costs disclosed.'});
  });
  r.get('/operating-expenses',async(req,res)=>{fail(res.locals.user.role==='owner',403,'FORBIDDEN');const p=dateRange.parse(req.query);res.json({expenses:(await db.query('SELECT * FROM operating_expenses WHERE date BETWEEN $1 AND $2 ORDER BY date DESC,created_at DESC,id LIMIT 500',[p.date_from,p.date_to])).rows});});
  r.post('/operating-expenses',async(req,res)=>{

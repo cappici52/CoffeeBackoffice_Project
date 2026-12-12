@@ -461,6 +461,18 @@ try {
     await page.getByRole('button',{name:'บันทึกค่าใช้จ่าย',exact:true}).click();
     await expect(page.getByRole('cell',{name:'Isolated expense fixture',exact:true})).toBeVisible();
     checks.push('Owner-only branch valuation and recorded operating expenses');
+    await expect(page.getByRole('heading',{name:'กำไรขาดทุน',exact:true})).toBeVisible();
+    await page.getByText('ดูรายละเอียดการคำนวณ',{exact:true}).click();
+    await expect(page.getByRole('table',{name:'รายการส่งมอบที่ใช้คำนวณ'})).toBeVisible();
+    await page.getByRole('button',{name:'ล็อต / วันหมดอายุ',exact:true}).click();
+    await page.getByRole('button',{name:'แก้ต้นทุน',exact:true}).first().click();
+    const costDialog=page.getByRole('dialog');
+    await costDialog.getByLabel(/^ต้นทุนต่อ /).fill('0.25');
+    await costDialog.getByLabel('อ้างอิงเอกสาร / เหตุผลที่แก้',{exact:true}).fill('QA invoice cost correction');
+    await costDialog.getByRole('button',{name:'บันทึกต้นทุนล็อต',exact:true}).click();
+    await expect(costDialog).toHaveCount(0);
+    await expect(page.getByRole('cell',{name:/0.25 บาท/}).first()).toBeVisible();
+    checks.push('Delivery-date profit statement and audited lot price correction through owner UI');
     for(const tabName of ['ตรวจนับสต็อก','ล็อต / วันหมดอายุ','จัดซื้อ','ต้นทุน / ค่าใช้จ่าย']){
       await page.getByRole('button',{name:tabName,exact:true}).click();
       await page.setViewportSize({width:390,height:844});

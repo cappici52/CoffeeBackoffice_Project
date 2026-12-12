@@ -50,6 +50,8 @@ test('partial purchasing preserves quantities, costs, expiry and idempotency',as
   const mlogin=await request(app).post('/api/auth/login').set('Origin','http://localhost:3001').send({email:'scoped@example.com',password:'Test-buyer-password-123'}).expect(200);
   const mc=mlogin.headers['set-cookie']![0]!.split(';')[0]!;
   await request(app).get('/api/inventory-valuation').set('Cookie',mc).expect(403);
+  await request(app).post('/api/inventory-lots/'+lots[0]!.id+'/cost').set('Cookie',mc).set('Origin','http://localhost:3001').send({unit_cost_satang:1,cost_estimated:false,expected_version:1,reference:'Unauthorized fixture'}).expect(403);
+  await request(app).get('/api/inventory-lots/'+lots[0]!.id+'/cost-history').set('Cookie',mc).expect(403);
   await request(app).get('/api/operating-expenses/summary?date_from='+businessDate()+'&date_to='+businessDate()).set('Cookie',cookie).expect(200);
  }finally{await f.close();}
 },30000);
