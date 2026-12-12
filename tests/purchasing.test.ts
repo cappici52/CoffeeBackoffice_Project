@@ -29,6 +29,12 @@ test('partial purchasing preserves quantities, costs, expiry and idempotency',as
   expect(Number(balance.current_stock)).toBe(10);
   const lots=(await f.db.query('SELECT * FROM inventory_lots WHERE branch_id=coffee_current_branch() AND ingredient_id=$1 ORDER BY expires_on',[ingredient])).rows;
   expect(lots).toHaveLength(2);expect(Number(lots[0]!.unit_cost_satang)).toBe(3);
+  await f.db.query('UPDATE inventory_lots SET cost_estimated=true WHERE id=$1',[lots[0]!.id]);
+  const valuation=await request(app).get('/api/inventory-valuation').set('Cookie',cookie).expect(200);
+  const valued=valuation.body.valuation.find((v:{ingredient_id:string})=>v.ingredient_id===ingredient);
+  expect(Number(valued.estimated_cost_qty)).toBe(4);
+  expect(Number(valued.known_value_satang)).toBe(36);
+  expect(Number(valued.current_stock)).toBe(10);
   expect(lots.reduce((sum,lot)=>sum+Number(lot.remaining_qty),0)).toBe(10);
   expect(String(lots[0]!.expires_on)).toContain('2099');
   const expense={date:businessDate(),category:'Fixture utility',amount_satang:100,note:'Fixture expense',request_key:randomUUID()};

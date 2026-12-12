@@ -56,6 +56,7 @@ export function purchasingRouter(db:Database,auth:RequestHandler,manage:RequestH
   fail(res.locals.user.role==='owner',403,'FORBIDDEN');res.json({valuation:(await db.query(`SELECT s.branch_id,s.ingredient_id,i.name,i.unit,s.current_stock,s.counted_at,
    coalesce(sum(l.remaining_qty*l.unit_cost_satang) FILTER(WHERE l.unit_cost_satang IS NOT NULL),0) AS known_value_satang,
    coalesce(sum(l.remaining_qty) FILTER(WHERE l.unit_cost_satang IS NULL),0) AS unknown_cost_qty,
+   coalesce(sum(l.remaining_qty) FILTER(WHERE l.cost_estimated),0) AS estimated_cost_qty,
    coalesce(sum(l.remaining_qty) FILTER(WHERE l.expires_on<=(now() AT TIME ZONE 'Asia/Bangkok')::date),0) AS expired_qty,
    s.current_stock-coalesce(sum(l.remaining_qty),0) AS unallocated_difference
    FROM branch_stock s JOIN ingredients i ON i.id=s.ingredient_id LEFT JOIN inventory_lots l ON l.branch_id=s.branch_id AND l.ingredient_id=s.ingredient_id GROUP BY s.branch_id,s.ingredient_id,i.name,i.unit,s.current_stock,s.counted_at ORDER BY i.name`)).rows});
@@ -66,6 +67,7 @@ export function purchasingRouter(db:Database,auth:RequestHandler,manage:RequestH
    coalesce(sum(amount_satang) FILTER(WHERE status='refunded' AND (refunded_at AT TIME ZONE 'Asia/Bangkok')::date BETWEEN $1::date AND $2::date),0) AS refunded_satang FROM payments`,values)).rows[0];
   const expenses=(await db.query('SELECT coalesce(sum(amount_satang),0) AS amount_satang FROM operating_expenses WHERE voided_at IS NULL AND date BETWEEN $1 AND $2',values)).rows[0];
   const costs=(await db.query(`SELECT coalesce(sum(a.qty * -l.unit_cost_satang) FILTER(WHERE l.unit_cost_satang IS NOT NULL),0) AS known_consumed_cost_satang,
+   coalesce(sum(a.qty * -l.unit_cost_satang) FILTER(WHERE l.cost_estimated),0) AS estimated_consumed_cost_satang,
    count(DISTINCT p.order_id) FILTER(WHERE l.unit_cost_satang IS NULL OR a.movement_id IS NULL)::int AS orders_with_unknown_cost
    FROM payments p LEFT JOIN stock_movements m ON p.order_id=m.ref_order_id AND m.type='sale'
    LEFT JOIN lot_allocations a ON a.movement_id=m.id LEFT JOIN inventory_lots l ON l.id=a.lot_id
