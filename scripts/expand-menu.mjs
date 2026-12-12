@@ -1,6 +1,9 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { readFileSync } from 'node:fs';
+
+const generatedImages = JSON.parse(readFileSync(new URL('../docs/menu-generated-images.json', import.meta.url), 'utf8'));
 
 // Explicit catalog operation, not a migration or a sales/stock seed.
 const milk = (main, qty, milkName = 'นมสด', milkQty = 150) => ({ [main]: qty, [milkName]: milkQty, 'น้ำกรอง': 30, 'น้ำเชื่อม': 10, 'แก้วและฝา': 1 });
@@ -38,7 +41,9 @@ try {
   else {
     for (const [name, category, price, photo, recipe, description] of pending) {
       const id = randomUUID();
-      await client.query("INSERT INTO products(id,category_id,name,description,price_satang,image_url,station) VALUES($1,$2,$3,$4,$5,$6,'bar')", [id,categories.get(category),name,description,price*100,`/menu/${photo}.jpg`]);
+      const image = generatedImages.find(image => image.name === name);
+      if (!image) throw Error(`Missing dedicated image for ${name}`);
+      await client.query("INSERT INTO products(id,category_id,name,description,price_satang,image_url,station) VALUES($1,$2,$3,$4,$5,$6,'bar')", [id,categories.get(category),name,description,price*100,image.src]);
       await client.query('INSERT INTO recipes(product_id) VALUES($1)', [id]);
       for (const [ingredient,qty] of Object.entries(recipe)) await client.query('INSERT INTO recipe_ingredients(product_id,ingredient_id,qty) VALUES($1,$2,$3)',[id,ingredients.get(ingredient),qty]);
       const steps = ['ตวงวัตถุดิบตามสูตร เลือกชนิดนมให้ตรงชื่อเมนู', 'สกัดกาแฟหรือชงส่วนผสมตามสูตร แล้วผสมกับนมถ้ามี ปรับน้ำเชื่อมตามตัวเลือก', 'ตรวจชื่อเมนู ระดับความหวาน และหมายเหตุลูกค้าก่อนเสิร์ฟ'];
