@@ -20,7 +20,7 @@ export function MenuHelper({catalog,locked,onChoose}:{catalog:MenuCatalog;locked
   {open&&<Modal title="ช่วยเลือกเมนู" onClose={()=>setOpen(false)}>
    <p className="muted">อยากกินอะไรดี? ลองบอกความชอบหรืองบประมาณ เลือกจากเมนูของร้านได้เลย</p>
    <div className="menu-helper-log" role="log" aria-label="บทสนทนาช่วยเลือกเมนู" aria-live="polite">
-    {history.map((turn,i)=><div className="menu-helper-turn" key={i}><p className="menu-helper-question">{turn.question}</p><div className="menu-helper-answer"><p>{turn.answer.text}</p>{adviseMenu(turn.question,catalog,turn.answer.preferences).products.map(product=>{
+    {history.map((turn,i)=><div className="menu-helper-turn" key={i}><p className="menu-helper-question">{turn.question}</p><div className="menu-helper-answer"><p>{turn.answer.text}</p>{adviseMenu('แนะนำ',catalog,turn.answer.preferences).products.map(product=>{
       const current=catalog.products.find(p=>p.id===product.id&&p.is_available);
       return current?<button key={current.id} className="menu-helper-result" disabled={locked} onClick={()=>{setOpen(false);onChoose(current);}}><MenuPhoto src={current.image_url}/><span><strong>{current.name}</strong><span>{money(current.price_satang)} · เลือกเมนูนี้</span></span></button>:null;
     })}</div></div>)}<div ref={end}/>
